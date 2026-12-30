@@ -1,0 +1,74 @@
+{
+  "threshold": 0.214,
+  "local_before": {
+    "solar": 82,
+    "solar_found": 64,
+    "no_solar": 620,
+    "false_alarms": 73
+  },
+  "local_after_unseen_areas": {
+    "solar": 82,
+    "solar_found": 50,
+    "no_solar": 620,
+    "false_alarms": 16
+  },
+  "local_auc": {
+    "before": 0.9103,
+    "after": 0.9571
+  },
+  "local_after_by_area": {
+    "iit-bhu-east": {
+      "solar": 50,
+      "solar_found": 19,
+      "no_solar": 93,
+      "false_alarms": 1
+    },
+    "iit-bhu-west": {
+      "solar": 29,
+      "solar_found": 29,
+      "no_solar": 105,
+      "false_alarms": 6
+    },
+    "vijayawada-north": {
+      "solar": 1,
+      "solar_found": 1,
+      "no_solar": 209,
+      "false_alarms": 0
+    },
+    "vijayawada-south": {
+      "solar": 2,
+      "solar_found": 1,
+      "no_solar": 213,
+      "false_alarms": 9
+    }
+  },
+  "bdappv_test": {
+    "whole_photo": {
+      "n": 1178,
+      "solar": 594,
+      "auc": 0.9821,
+      "precision": 0.9045,
+      "recall": 0.9731,
+      "f1": 0.9376,
+      "false_alarm_rate": 0.1045
+    },
+    "whole_photo_ign": {
+      "n": 229,
+      "solar": 110,
+      "auc": 0.9242,
+      "precision": 0.7778,
+      "recall": 0.8909,
+      "f1": 0.8305,
+      "false_alarm_rate": 0.2353
+    },
+    "roof_crops": {
+      "n": 1059,
+      "solar": 594,
+      "auc": 0.9792,
+      "precision": 0.9416,
+      "recall": 0.9226,
+      "f1": 0.932,
+      "false_alarm_rate": 0.0731
+    }
+  }
+}

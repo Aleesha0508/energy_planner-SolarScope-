@@ -30,4 +30,5 @@ def create_app():
 
 if __name__ == "__main__":
     app = create_app()
-    app.run(debug=True)
+    # 5001, not 5000: on macOS port 5000 is used by AirPlay Receiver
+    app.run(debug=True, port=5001)

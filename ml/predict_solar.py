@@ -1,77 +1,69 @@
-import tensorflow as tf
-import numpy as np
+"""
+CNN inference: is there a solar panel in this roof photo?
+
+The model expects a close-up from above (about 15 to 40 m across) in which a
+person could see the panels. Results mean "likely solar", not certainty.
+"""
+import json
+import sys
+from pathlib import Path
+
 import cv2
-import os
+import numpy as np
+import tensorflow as tf
 
-# -----------------------------
-# Config
-# -----------------------------
 IMG_SIZE = 224
-MODEL_PATH = os.path.join(
-    os.path.dirname(__file__),
-    "model",
-    "Solar_CNN.h5"
-)
+MODEL_DIR = Path(__file__).resolve().parent / "model"
+MODEL_PATH = MODEL_DIR / "Solar_CNN.h5"
+METRICS_PATH = MODEL_DIR / "model_metrics.json"
 
-# -----------------------------
-# Load model once
-# -----------------------------
-model = tf.keras.models.load_model(
-    MODEL_PATH,
-    compile=False
-)
-
+model = tf.keras.models.load_model(str(MODEL_PATH), compile=False)
 print("Solar CNN model loaded")
 
-# -----------------------------
-# Image preprocessing
-# -----------------------------
-def preprocess_image(image_path):
-    """
-    Load and preprocess an image for CNN inference.
-    """
-    img = cv2.imread(image_path)
+# train_model.py picks the threshold on validation photos and saves it with the
+# model, so the two always belong together.
+DEFAULT_THRESHOLD = json.loads(METRICS_PATH.read_text())["threshold"]
 
+
+def preprocess_array(bgr_image):
+    """OpenCV (BGR) image -> model input. The model rescales [0, 1] to [-1, 1] itself."""
+    if bgr_image is None:
+        raise ValueError("Image could not be decoded")
+
+    img = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB)
+
+    # Cut wide or tall screenshots to the centre square instead of squashing them.
+    h, w = img.shape[:2]
+    s = min(h, w)
+    y, x = (h - s) // 2, (w - s) // 2
+    img = img[y:y + s, x:x + s]
+
+    # INTER_AREA keeps thin panel edges when shrinking a large photo.
+    interpolation = cv2.INTER_AREA if s > IMG_SIZE else cv2.INTER_LINEAR
+    img = cv2.resize(img, (IMG_SIZE, IMG_SIZE), interpolation=interpolation)
+    return np.expand_dims(img.astype("float32") / 255.0, axis=0)
+
+
+def is_solar_present(bgr_image, threshold=DEFAULT_THRESHOLD):
+    """
+    Used by the backend. Takes a decoded OpenCV image (BGR array).
+    Returns (solar_present: bool, probability of solar: float).
+    """
+    prob = float(model.predict(preprocess_array(bgr_image), verbose=0)[0][0])
+    return prob >= threshold, prob
+
+
+def predict_solar(image_path, threshold=DEFAULT_THRESHOLD):
+    """Same check for an image file."""
+    img = cv2.imread(str(image_path))
     if img is None:
         raise ValueError(f"Could not read image: {image_path}")
+    present, prob = is_solar_present(img, threshold)
+    return {"label": "solar_present" if present else "no_solar", "confidence": prob}
 
-    img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-    img = cv2.resize(img, (IMG_SIZE, IMG_SIZE))
-    img = img / 255.0
 
-    return np.expand_dims(img, axis=0)
-
-# -----------------------------
-# Prediction function
-# -----------------------------
-def predict_solar(image_path, threshold=0.5):
-    """
-    Predict whether a rooftop contains solar panels.
-
-    Returns:
-        dict {
-            "label": "solar_present" | "no_solar",
-            "confidence": float
-        }
-    """
-    img_array = preprocess_image(image_path)
-
-    prob = float(model.predict(img_array)[0][0])
-
-    label = "solar_present" if prob >= threshold else "no_solar"
-
-    return {
-        "label": label,
-        "confidence": prob
-    }
-
-# -----------------------------
-# CLI usage (optional)
-# -----------------------------
 if __name__ == "__main__":
-    test_image = "sample_rooftop.jpg"  # replace with your image
-
-    result = predict_solar(test_image)
-
-    print("Prediction:", result["label"])
-    print("Confidence:", round(result["confidence"], 3))
+    # python -m ml.predict_solar photo1.png photo2.png
+    for path in sys.argv[1:]:
+        r = predict_solar(path)
+        print(f"{path}: {r['label']} ({r['confidence']:.3f})")

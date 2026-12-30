@@ -28,7 +28,7 @@ These methods are slow, expensive, and difficult to scale.
 
 GridSight combines:
 - **CNN-based image classification** to detect the presence of rooftop solar panels
-- **OpenCV-based geometric analysis** to estimate panel area
+- **User-entered panel area** (20 m² is assumed if left empty)
 - **Physics-based energy estimation** to calculate generation
 - **Rule-based consumption modeling** to estimate demand
 - **Surplus/deficit analysis** to support P2P energy planning
@@ -45,7 +45,7 @@ CNN (Solar Presence Detection)
 ↓
 If Solar Present
 ↓
-OpenCV Panel Area Estimation
+Panel Area (entered by the user, 20 m² if left empty)
 ↓
 Energy Generation Estimation
 ↓
@@ -64,7 +64,7 @@ Grid Load Optimization (Planning)
 
 ### Machine Learning & Vision
 - TensorFlow / Keras
-- ResNet50 (transfer learning)
+- MobileNetV2 (transfer learning)
 - OpenCV
 
 ### Backend (Planned Integration)
@@ -90,7 +90,8 @@ cnn-p2p-energy-planner/
 │ ├── predict_solar.py # CNN inference (solar present / absent)
 │ ├── energy_estimation.py # Solar energy generation formulas
 │ ├── consumption_model.py # Rule-based demand estimation
-│ └── train_model.py # Offline training documentation
+│ ├── download_dataset.py # Fetches the training photos
+│ └── train_model.py # Offline training
 │
 ├── backend/ # API integration (planned)
 ├── frontend/ # UI/dashboard (planned)
@@ -124,7 +125,7 @@ Tradable Surplus = Surplus × 0.75
 ## 🎯 Key Design Decisions
 
 - **CNNs are used only for semantic understanding** (solar present or not)
-- **OpenCV is used for explainable geometric measurement**
+- **Panel area is typed in, not measured from the photo**
 - No smart meters or IoT devices are required
 - Predictions are **planning-grade**, not real-time
 - The grid acts as a fallback for uncertainty
@@ -151,10 +152,32 @@ Tradable Surplus = Surplus × 0.75
 
 ## 🧪 Model Training
 
-The CNN model was trained **offline in Google Colab** using a labeled rooftop image dataset.
-The trained model was exported as a `.h5` file and integrated into this repository for inference only.
+The model is MobileNetV2, trained in two steps. Results are in `ml/model/model_metrics.md`.
 
-Training code is documented but **not executed at runtime**.
+1. `ml/train_model.py` uses part of [BDAPPV](https://zenodo.org/records/7347432), a public set of close-up roof photos with every annotated panel outlined.
+2. `ml/finetune_local.py` adds local roofs from `data/local_roofs`. So far these come from two open drone maps, of Vijayawada and the IIT BHU campus in Varanasi.
+
+```bash
+python3.11 -m venv .venv-train && source .venv-train/bin/activate
+pip install -r ml/requirements-train.txt
+python ml/download_dataset.py   # about 1.5 GB
+python ml/train_model.py
+python ml/finetune_local.py
+```
+
+**To add Tamil Nadu roofs,** put photos in `data/local_roofs/solar` and `data/local_roofs/no_solar`, named `<area>_<number>.jpg`, and run the last command again. It starts from the model that step 1 made. Use your own drone photos or open ones: Google's Maps Platform terms do not allow training on its imagery.
+
+The older images in `data/rooftop_images` are no longer used, because panels cannot be made out in them.
+
+## ▶️ Running it
+
+```bash
+pip install -r requirements.txt
+python -m backend.app                      # http://localhost:5001, needs ml/model/Solar_CNN.h5
+cd frontend && npm install && npm run dev  # http://localhost:3000
+```
+
+Use a close-up from above, roughly 15 to 40 m across, in which you could spot panels yourself. `docs/demo_photos` has some to try.
 
 ---
 

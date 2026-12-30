@@ -1,7 +1,8 @@
 # backend/routes/surplus.py
 
 from flask import Blueprint, jsonify
-from backend.database.storage import load_data
+from backend.database.storage import load_data, clear_data
+from backend.routes.p2p import latest_per_building
 
 surplus_bp = Blueprint("surplus", __name__)
 
@@ -11,7 +12,7 @@ def get_surplus_list():
     Returns all buildings classified as sellers or buyers.
     """
 
-    data = load_data()
+    data = latest_per_building(load_data())
 
     sellers = []
     buyers = []
@@ -19,10 +20,19 @@ def get_surplus_list():
     for record in data:
         if record["surplus_kwh"] > 0:
             sellers.append(record)
-        else:
+        elif record["surplus_kwh"] < 0:
             buyers.append(record)
 
     return jsonify({
         "sellers": sellers,
         "buyers": buyers
     })
+
+
+@surplus_bp.route("/reset", methods=["POST"])
+def reset_data():
+    """
+    Clears all stored buildings so a new demo can start from scratch.
+    """
+    clear_data()
+    return jsonify({"status": "cleared"})

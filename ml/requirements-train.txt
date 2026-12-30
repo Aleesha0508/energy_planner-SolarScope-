@@ -1,0 +1,8 @@
+# To train the model. Use a separate virtual environment: training came out
+# clearly worse with the app's Keras 3.15.1 than with 3.16.0 (same seed and data).
+tensorflow==2.22.1
+keras==3.16.0
+numpy==2.4.6
+opencv-python-headless
+scikit-learn
+requests
