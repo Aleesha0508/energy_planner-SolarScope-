@@ -1,10 +1,12 @@
 # backend/services/pricing_engine.py
 
-def estimate_price_per_kwh(base_rate=5.0, surplus_level="medium"):
+from backend.services.tariff import LOWEST_RATE
+
+def estimate_price_per_kwh(base_rate=LOWEST_RATE, surplus_level="medium"):
     """
     Estimates price per kWh for planning purposes.
 
-    base_rate: nominal grid tariff (₹/kWh)
+    base_rate: lowest home grid rate (₹/kWh)
     surplus_level: low | medium | high
     """
 
