@@ -1,5 +1,7 @@
 # How SolarScope works
 
+![SolarScope architecture](architecture.png)
+
 1. **Photo and scale.** The user uploads a roof photo taken from straight above and gives its real width, or draws a line over something of known length. Photos without a scale, or too wide or blurry to show panels, are refused.
 2. **Outline.** The photo is resized to 10 cm per pixel. DeepLabV3 (`ml/panel_outline.py`) marks every pixel that looks like a panel.
 3. **Double-check.** MobileNetV2 (`ml/predict_solar.py`) looks at a 28 m square around each outlined patch. Patches count only if it agrees. If just one model sees panels, the answer is "Not sure" and nothing is counted.
