@@ -2,6 +2,8 @@
 
 SolarScope finds solar panels in a photo of a roof, measures them, and estimates how much electricity they make. Add a few buildings and it works out which ones have power to spare and which could buy it.
 
+Built for the ThreeX hackathon.
+
 <img src="docs/screenshot.png" width="380" alt="Result for one home: two sets of panels outlined on the roof photo, with area, generation, use and surplus">
 
 ## How it works
