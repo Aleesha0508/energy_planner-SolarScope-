@@ -41,10 +41,11 @@ def p2p_plan():
     price = estimate_price_per_kwh(surplus_level=level)
 
     plans = match_sellers_buyers(sellers, buyers)
-    use = {b["building_id"]: b["consumption_kwh"] for b in buyers}
+    # Own panels cover part of a home's use, so only the shortfall comes from the grid.
+    from_grid = {b["building_id"]: -b["surplus_kwh"] for b in buyers}
     for p in plans:
         # A buyer never pays more than the grid would charge.
-        grid = grid_rate(use[p["to"]])
+        grid = grid_rate(from_grid[p["to"]])
         p["price_per_kwh"] = min(price, grid)
         p["grid_rate"] = grid
         p["value_inr"] = value_energy_trade(p["energy_kwh"], p["price_per_kwh"])

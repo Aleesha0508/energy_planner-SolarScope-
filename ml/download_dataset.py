@@ -61,15 +61,24 @@ class RemoteZip(io.RawIOBase):
             stop = min(end, self.offsets[k + 1])
             span = f"bytes={start - self.offsets[k]}-{stop - self.offsets[k] - 1}"
             for attempt in range(6):
-                r = requests.get(URL % (k + 1), headers={"Range": span}, timeout=120)
-                if r.status_code == 206:
-                    break
+                try:
+                    r = requests.get(URL % (k + 1), headers={"Range": span}, timeout=120)
+                    if r.status_code == 206:
+                        break
+                    problem = f"status {r.status_code}"
+                except requests.RequestException as e:
+                    problem = e
                 time.sleep(5 * (attempt + 1))
             else:
-                raise IOError(f"Zenodo answered {r.status_code}")
+                raise IOError(f"Download failed ({problem}). Run the script again to continue.")
             out += r.content
             start = stop
         return out
+
+
+def target(entry):
+    _, source, kind, name = entry.filename.split("/")
+    return OUT / f"{source}_{kind}" / Path(name).name
 
 
 def save_block(remote, entries):
@@ -84,8 +93,7 @@ def save_block(remote, entries):
             raw = zlib.decompress(raw, -15)
         if zlib.crc32(raw) != e.CRC:
             raise IOError(f"{e.filename} arrived damaged, run the script again")
-        _, source, kind, name = e.filename.split("/")
-        (OUT / f"{source}_{kind}" / Path(name).name).write_bytes(raw)
+        target(e).write_bytes(raw)
 
 
 def main():
@@ -101,14 +109,19 @@ def main():
             if total > cap:
                 break
             total += e.compress_size
+            if target(e).exists() and target(e).stat().st_size == e.file_size:
+                continue  # already here from an earlier run
             if block and e.header_offset - block[0].header_offset > 16e6:
                 blocks.append(block)
                 block = []
             block.append(e)
-        blocks.append(block)
+        if block:
+            blocks.append(block)
     with ThreadPoolExecutor(6) as pool:
         for n, _ in enumerate(pool.map(lambda b: save_block(remote, b), blocks), 1):
             print(f"\r{n}/{len(blocks)} blocks", end="", flush=True)
+    # Photos without an outline count as "no solar", so training must not start on half a download.
+    (OUT / "complete").touch()
     print("\nSaved to", OUT)
 
 

@@ -31,15 +31,15 @@ export default function Home() {
 
     const refresh = useCallback(async () => {
         try {
-            const [t, s] = await Promise.all([getTrades(), getSurplus()]);
-            setTrades(t); setSellers(s.sellers); setBuyers(s.buyers); setBalanced(s.balanced);
+            const [t, s, c] = await Promise.all([getTrades(), getSurplus(), getCities()]);
+            setTrades(t); setCities(c); setSellers(s.sellers); setBuyers(s.buyers); setBalanced(s.balanced);
         } catch (err) {
             console.error(err);
             setError("Cannot reach the backend on port 5001. Is `python -m backend.app` running?");
         }
     }, []);
 
-    useEffect(() => { refresh(); getCities().then(setCities).catch(() => {}); }, [refresh]);
+    useEffect(() => { refresh(); }, [refresh]);
 
     const update = (k) => (e) => setMeta({ ...meta, [k]: e.target.value });
 
@@ -168,7 +168,7 @@ export default function Home() {
 
                             {preview && (
                                 <>
-                                    <RoofPhoto key={preview} src={preview} onMeasure={(share) => !loading && measure(share, lineLength)} />
+                                    <RoofPhoto key={preview} src={preview} onMeasure={loading ? undefined : (share) => measure(share, lineLength)} />
                                     <div className="row2">
                                         <label className="f">Photo width on the ground (m)
                                             <input type="number" min="8" max="100" value={meta.photo_width_m} onChange={update("photo_width_m")} placeholder="e.g. 28" />

@@ -15,6 +15,7 @@ LOWEST_RATE = SLABS[0][1]
 
 
 def grid_rate(daily_kwh):
-    """Rate for the most expensive units of a home with this daily use."""
-    two_months = daily_kwh * DAYS_PER_MONTH * 2
+    """Rate for the most expensive units of a home that takes this much from the grid a day."""
+    # Bills count whole units. Daily use is stored rounded, so 400 units can come back as 400.3.
+    two_months = round(daily_kwh * DAYS_PER_MONTH * 2)
     return next(rate for limit, rate in SLABS if two_months <= limit)

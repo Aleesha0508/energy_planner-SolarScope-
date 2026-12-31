@@ -23,7 +23,7 @@ from ml.predict_solar import is_solar_present
 MODEL_PATH = Path(__file__).resolve().parent / "model" / "panel_outline.onnx"
 
 M_PER_PX = 0.10
-MIN_WIDTH_M, MAX_SIDE_M = 8, 100
+MIN_SIDE_M, MAX_SIDE_M = 8, 100
 MAX_SOURCE_M_PER_PX = 0.20  # coarser photos do not show single panels
 
 PIXEL_THRESHOLD = 0.5
@@ -55,8 +55,8 @@ def panel_probability(bgr):
 def check_scale(bgr, width_m):
     h, w = bgr.shape[:2]
     height_m = width_m * h / w
-    if width_m < MIN_WIDTH_M:
-        raise PhotoError(f"The photo should cover at least {MIN_WIDTH_M} m. Check the width you entered.")
+    if min(width_m, height_m) < MIN_SIDE_M:
+        raise PhotoError(f"Both sides of the photo should cover at least {MIN_SIDE_M} m. Check the width you entered.")
     if max(width_m, height_m) > MAX_SIDE_M:
         raise PhotoError(f"The photo covers more than {MAX_SIDE_M} m. Crop it to one or two roofs.")
     if width_m / w > MAX_SOURCE_M_PER_PX:
@@ -71,6 +71,14 @@ def _classifier_agrees(img, cx, cy):
     x = min(max(int(cx - side / 2), 0), w - side)
     y = min(max(int(cy - side / 2), 0), h - side)
     return is_solar_present(img[y:y + side, x:x + side])[0]
+
+
+def _classifier_sees_panels(img):
+    """Check the whole photo, one square at a time."""
+    h, w = img.shape[:2]
+    side = min(round(CHECK_M / M_PER_PX), h, w)
+    centres = [np.linspace(side / 2, n - side / 2, int(np.ceil(n / side))) for n in (w, h)]
+    return any(_classifier_agrees(img, cx, cy) for cy in centres[1] for cx in centres[0])
 
 
 def _outlines(mask):
@@ -106,6 +114,6 @@ def outline_panels(bgr, width_m):
     if found["area_m2"] >= MIN_AREA_M2:
         return found
     proposed = result("unsure", patches)
-    if proposed["area_m2"] >= MIN_AREA_M2 or _classifier_agrees(img, size[0] / 2, size[1] / 2):
+    if proposed["area_m2"] >= MIN_AREA_M2 or _classifier_sees_panels(img):
         return proposed
     return result("none", [])

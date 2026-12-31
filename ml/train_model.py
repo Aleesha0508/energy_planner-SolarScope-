@@ -32,6 +32,8 @@ SIZE, STORE = 224, 320
 
 def load(folder):
     """Returns one dict per unique photo: image, mask, source, building id."""
+    if not (folder / "complete").exists():
+        raise SystemExit(f"{folder} is missing or incomplete. Run python ml/download_dataset.py first.")
     masked = {s: {p.name for p in (folder / f"{s}_mask").glob("*.png")} for s in ("google", "ign")}
 
     def read(job):

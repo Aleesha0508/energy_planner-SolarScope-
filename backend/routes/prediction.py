@@ -60,6 +60,8 @@ def predict():
     numbers = (occupants, area, bill_units or 0, photo_width, typed_area or 0)
     if not all(math.isfinite(n) and n >= 0 for n in numbers):
         return jsonify({"error": "Photo width, occupants, areas and bill units cannot be negative"}), 400
+    if occupants > 10_000 or max(area, typed_area or 0) > 1_000_000 or (bill_units or 0) > 10_000_000:
+        return jsonify({"error": "Occupants, area or bill units are too large. Check for extra digits"}), 400
     city = meta.get("city") or "Chennai"
     if city not in SUNLIGHT:
         return jsonify({"error": f"No sunlight data for {city}"}), 400
