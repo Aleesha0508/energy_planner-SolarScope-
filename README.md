@@ -159,7 +159,7 @@ python -m backend.app                      # http://localhost:5001, needs Solar_
 cd frontend && npm install && npm run dev  # http://localhost:3000
 ```
 
-Neither model file is in git. `ml/export_outline_model.py` creates `panel_outline.onnx`, and the training steps above create `Solar_CNN.h5`.
+Neither model file is in git. `ml/export_outline_model.py` creates `panel_outline.onnx`. For `Solar_CNN.h5`, ask the author or run the training steps above. The last step needs your own local roof photos; without them, the model from `train_model.py` works but gives more false alarms on Indian roofs.
 
 Use a sharp photo from straight above, 8 to 100 m across. `docs/demo_photos` has some to try: enter 28 as the width.
 

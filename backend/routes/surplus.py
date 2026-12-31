@@ -9,23 +9,27 @@ surplus_bp = Blueprint("surplus", __name__)
 @surplus_bp.route("/surplus", methods=["GET"])
 def get_surplus_list():
     """
-    Returns all buildings classified as sellers or buyers.
+    Returns all buildings classified as sellers, buyers or balanced.
     """
 
     data = latest_per_building(load_data())
 
     sellers = []
     buyers = []
+    balanced = []
 
     for record in data:
         if record["surplus_kwh"] > 0:
             sellers.append(record)
         elif record["surplus_kwh"] < 0:
             buyers.append(record)
+        else:
+            balanced.append(record)
 
     return jsonify({
         "sellers": sellers,
-        "buyers": buyers
+        "buyers": buyers,
+        "balanced": balanced
     })
 
 

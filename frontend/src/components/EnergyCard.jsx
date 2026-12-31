@@ -15,7 +15,9 @@ export default function EnergyCard({ data, photo }) {
             <h3>Rooftop analysis · {data.building_id}</h3>
             {photo && <RoofPhoto src={photo} outlines={data.outlines} unsure={data.status === "unsure"} />}
             <span className={`badge ${style}`}>{label}</span>{" "}
-            <span className={`badge ${s > 0 ? "seller" : "buyer"}`}>{s > 0 ? "Seller" : "Buyer"}</span>
+            <span className={`badge ${s > 0 ? "seller" : s < 0 ? "buyer" : "no"}`}>
+                {s > 0 ? "Seller" : s < 0 ? "Buyer" : "Balanced"}
+            </span>
             <div className="note">{typed ? "Using the panel area you entered, not the outline." : advice}
                 {!typed && data.status === "unsure" && data.outlined_area_sq_m > 0 &&
                     ` The dashed outline covers about ${data.outlined_area_sq_m} m².`}

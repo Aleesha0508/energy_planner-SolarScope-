@@ -15,6 +15,7 @@ Half of the areas are held out for testing, then the other half. The final
 model learns from all of them and replaces ml/model/Solar_CNN.h5.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -29,6 +30,8 @@ from train_model import ROOT, STORE, Batches, augment, evaluation_sets, fit_size
 def load_local(folder):
     rows = []
     for label, name in ((1, "solar"), (0, "no_solar")):
+        if not (folder / name).is_dir():
+            raise SystemExit(f"Put roof photos in {folder / name} first. They are not part of this repository.")
         for p in sorted((folder / name).iterdir()):
             img = cv2.imread(str(p))
             if img is None:
@@ -38,6 +41,9 @@ def load_local(folder):
     areas = sorted({r["area"] for r in rows})
     for r in rows:
         r["fold"] = areas.index(r["area"]) % 2
+    if len({(r["fold"], r["y"]) for r in rows}) < 4:
+        raise SystemExit("Need photos with and without panels from at least two areas in each half. "
+                         f"Areas found: {', '.join(areas) or 'none'}")
     return rows
 
 
@@ -134,6 +140,7 @@ def main():
     print(json.dumps(result["bdappv_test"], indent=2))
     a.out.mkdir(parents=True, exist_ok=True)
     final.save(a.out / "Solar_CNN.h5", include_optimizer=False)
+    result["model_sha256"] = hashlib.sha256((a.out / "Solar_CNN.h5").read_bytes()).hexdigest()
     (a.out / "model_metrics.json").write_text(json.dumps(result, indent=2) + "\n")
 
 

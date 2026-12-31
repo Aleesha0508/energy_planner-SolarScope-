@@ -1,10 +1,15 @@
 # backend/database/storage.py
 
 import json
+import os
+import threading
 from pathlib import Path
 from datetime import datetime, timezone
 
 DATA_PATH = Path(__file__).parent / "sample_output.json"
+
+# Flask answers requests in parallel, so only one may change the file at a time.
+_lock = threading.Lock()
 
 
 def load_data():
@@ -15,14 +20,10 @@ def load_data():
     if not DATA_PATH.exists():
         return []
 
-    try:
-        with open(DATA_PATH, "r") as f:
-            data = json.load(f)
-    except (json.JSONDecodeError, OSError):
-        return []
-
-    if not isinstance(data, list):
-        return []
+    # A damaged file raises an error here. Treating it as empty would let the
+    # next save overwrite every stored building.
+    with open(DATA_PATH, "r") as f:
+        data = json.load(f)
 
     latest_records = {}
 
@@ -54,12 +55,13 @@ def save_record(record):
     updated_record["building_id"] = building_id
     updated_record["timestamp"] = datetime.now(timezone.utc).isoformat()
 
-    data = [
-        existing for existing in load_data()
-        if existing.get("building_id") != building_id
-    ]
-    data.append(updated_record)
-    _write(data)
+    with _lock:
+        data = [
+            existing for existing in load_data()
+            if existing.get("building_id") != building_id
+        ]
+        data.append(updated_record)
+        _write(data)
 
     return updated_record
 
@@ -68,10 +70,14 @@ def clear_data():
     """
     Remove all stored buildings (used by the UI's Reset button).
     """
-    _write([])
+    with _lock:
+        _write([])
 
 
 def _write(data):
     DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(DATA_PATH, "w") as f:
+    # Write a new file, then swap it in, so readers never see a half-written one.
+    new_file = DATA_PATH.with_suffix(".tmp")
+    with open(new_file, "w") as f:
         json.dump(data, f, indent=2)
+    os.replace(new_file, DATA_PATH)

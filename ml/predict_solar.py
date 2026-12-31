@@ -4,6 +4,7 @@ CNN inference: is there a solar panel in this roof photo?
 The model expects a close-up from above (about 15 to 40 m across) in which a
 person could see the panels. Results mean "likely solar", not certainty.
 """
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -17,12 +18,15 @@ MODEL_DIR = Path(__file__).resolve().parent / "model"
 MODEL_PATH = MODEL_DIR / "Solar_CNN.h5"
 METRICS_PATH = MODEL_DIR / "model_metrics.json"
 
+# The training scripts save the threshold and the model's fingerprint together.
+# The model is not in git, so check that this copy is the one the threshold is for.
+_metrics = json.loads(METRICS_PATH.read_text())
+if hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest() != _metrics["model_sha256"]:
+    raise RuntimeError(f"{MODEL_PATH} does not match model_metrics.json. Get the matching model or retrain it.")
+DEFAULT_THRESHOLD = _metrics["threshold"]
+
 model = tf.keras.models.load_model(str(MODEL_PATH), compile=False)
 print("Solar CNN model loaded")
-
-# train_model.py picks the threshold on validation photos and saves it with the
-# model, so the two always belong together.
-DEFAULT_THRESHOLD = json.loads(METRICS_PATH.read_text())["threshold"]
 
 
 def preprocess_array(bgr_image):

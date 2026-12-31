@@ -34,6 +34,8 @@ def predict():
         return jsonify({"error": "No image uploaded (form field 'image')"}), 400
 
     img_bytes = request.files["image"].read()
+    if not img_bytes:
+        return jsonify({"error": "The image file is empty"}), 400
     img_array = np.frombuffer(img_bytes, np.uint8)
     image = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
     if image is None:

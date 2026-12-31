@@ -1,4 +1,5 @@
 {
+  "model_sha256": "67264ad1e2928bb1683f922e226ef0f26551fabf5e68519b296068a50569b60b",
   "threshold": 0.214,
   "local_before": {
     "solar": 82,

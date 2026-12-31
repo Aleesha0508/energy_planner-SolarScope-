@@ -58,3 +58,4 @@ button.ghost:hover { background: rgba(255,255,255,.1); }
 .note + button.primary { margin-top: 12px; }
 .roof polygon.unsure { fill: none; stroke: #f5a623; stroke-dasharray: 6 4; }
 td:first-child { overflow-wrap: anywhere; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

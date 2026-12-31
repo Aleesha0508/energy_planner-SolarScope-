@@ -16,6 +16,7 @@ export default function Home() {
     const [trades, setTrades] = useState([]);
     const [sellers, setSellers] = useState([]);
     const [buyers, setBuyers] = useState([]);
+    const [balanced, setBalanced] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [meta, setMeta] = useState({
@@ -31,7 +32,7 @@ export default function Home() {
     const refresh = useCallback(async () => {
         try {
             const [t, s] = await Promise.all([getTrades(), getSurplus()]);
-            setTrades(t); setSellers(s.sellers); setBuyers(s.buyers);
+            setTrades(t); setSellers(s.sellers); setBuyers(s.buyers); setBalanced(s.balanced);
         } catch (err) {
             console.error(err);
             setError("Cannot reach the backend on port 5001. Is `python -m backend.app` running?");
@@ -48,9 +49,8 @@ export default function Home() {
         setFile(f);
         setPreview(URL.createObjectURL(f));
         setResult(null); setError(""); setLineShare(null); setLineLength("");
-        // A new photo is a new building. Keeping the ID would overwrite the last one,
-        // unless it was typed before any photo was chosen.
-        setMeta((m) => ({ ...m, building_id: file ? "" : m.building_id, photo_width_m: "",
+        // Clear the last building's ID, so this photo does not overwrite it. Keep one typed since.
+        setMeta((m) => ({ ...m, building_id: m.building_id === result?.building_id ? "" : m.building_id, photo_width_m: "",
             panel_area_sq_m: "", bill_units: "" }));
     };
 
@@ -106,7 +106,7 @@ export default function Home() {
 
             <div className="container">
                 <div className="stats">
-                    <div className="stat"><div className="label">Buildings</div><div className="value">{sellers.length + buyers.length}</div></div>
+                    <div className="stat"><div className="label">Buildings</div><div className="value">{sellers.length + buyers.length + balanced.length}</div></div>
                     <div className="stat"><div className="label">Sellers</div><div className="value pos">{sellers.length}</div></div>
                     <div className="stat"><div className="label">Buyers</div><div className="value neg">{buyers.length}</div></div>
                     <div className="stat"><div className="label">Surplus available</div><div className="value">{totalSurplus.toFixed(1)} kWh</div></div>
@@ -116,6 +116,7 @@ export default function Home() {
                     <div className="stack">
                         <div className="card">
                             <h3>Add a building</h3>
+                            <fieldset disabled={loading}>
                             <label className="f">Building ID
                                 <input value={meta.building_id} onChange={update("building_id")} placeholder="e.g. House A" />
                             </label>
@@ -160,14 +161,14 @@ export default function Home() {
                                 </label>
                             </div>
 
-                            <div className="drop" onClick={() => fileInput.current && fileInput.current.click()}>
+                            <div className="drop" onClick={() => !loading && fileInput.current?.click()}>
                                 {file ? file.name : "Click to choose a rooftop image"}
                             </div>
                             <input ref={fileInput} type="file" accept="image/*" onChange={pick} style={{ display: "none" }} />
 
                             {preview && (
                                 <>
-                                    <RoofPhoto key={preview} src={preview} onMeasure={(share) => measure(share, lineLength)} />
+                                    <RoofPhoto key={preview} src={preview} onMeasure={(share) => !loading && measure(share, lineLength)} />
                                     <div className="row2">
                                         <label className="f">Photo width on the ground (m)
                                             <input type="number" min="8" max="100" value={meta.photo_width_m} onChange={update("photo_width_m")} placeholder="e.g. 28" />
@@ -192,6 +193,7 @@ export default function Home() {
                                 Use a sharp photo taken from straight above. To add a <b>buyer</b>, upload a roof without
                                 panels. Results are estimates, not measurements.
                             </div>
+                            </fieldset>
                         </div>
                         {result && <EnergyCard data={result} photo={analyzedPhoto} />}
                     </div>

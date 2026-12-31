@@ -206,6 +206,7 @@ def main():
               "test": {k: score(model, v, threshold)[0] for k, v in evaluation_sets(parts["test"]).items()}}
     print(json.dumps(result, indent=2))
     model.save(a.out / "Solar_CNN.h5", include_optimizer=False)
+    result["model_sha256"] = hashlib.sha256((a.out / "Solar_CNN.h5").read_bytes()).hexdigest()
     (a.out / "base_metrics.json").write_text(json.dumps(result, indent=2) + "\n")
     (a.out / "model_metrics.json").write_text(json.dumps(result, indent=2) + "\n")
 
