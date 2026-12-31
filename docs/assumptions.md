@@ -1,65 +1,16 @@
-# Assumptions and Limitations
+# Assumptions and limits
 
-This document lists the assumptions made in the SOLARSCOPE system and their implications.
+| Topic | Assumption |
+|---|---|
+| Panel detection | See `ml/model/model_metrics.md` for measured accuracy. Results can be wrong, so the outline is always shown |
+| Panel area | Measured as seen from above. Not yet checked against real measurements |
+| Panel tilt | Ignored, because it cannot be seen from above |
+| Sunlight | 25-year NASA POWER averages for the nearest listed city, not today's weather |
+| Panel efficiency and losses | Assumed: typically 18% x 85%. The range uses 15% x 75% to 21% x 85% |
+| Electricity use | From the bill if given. For a home that already has solar, the bill may show only what it took from the grid, so its real use is higher |
+| Use without a bill | A rough rule based on people and floor area, not based on survey data |
+| Prices | Tamil Nadu home rates from July 2026, before subsidy, wherever the building is |
+| Buyer's saving | An upper limit. It uses the buyer's highest rate and ignores subsidy and network charges |
+| Energy sharing | A simulation. It does not mean that such trading is allowed where the building is |
 
----
-
-## Assumptions
-
-### 1. Image Quality
-- Rooftop images are reasonably clear
-- Panels are not fully occluded
-- Resolution is sufficient for visual analysis
-
----
-
-### 2. Solar Panel Characteristics
-- Average panel efficiency is assumed (~18%)
-- Panels are assumed to be standard rooftop installations
-- Orientation and tilt are not explicitly modeled
-
----
-
-### 3. Sunlight Availability
-- Average sun hours are used
-- Weather variations are abstracted
-- Seasonal effects are not modeled in detail
-
----
-
-### 4. Electricity Consumption
-- Consumption is estimated using statistical rules
-- No smart meter data is required
-- User-provided or inferred metadata is assumed accurate
-
----
-
-### 5. Prediction Uncertainty
-- All predictions are probabilistic
-- Tradable surplus is capped to reduce risk
-- Grid acts as fallback for mismatches
-
----
-
-## Limitations
-
-- Not suitable for real-time billing
-- Not suitable for precise energy accounting
-- Accuracy depends on image quality and assumptions
-- Does not replace physical grid infrastructure
-
----
-
-## Justification
-
-These assumptions are acceptable because the system is intended for:
-- Planning
-- Optimization
-- Feasibility analysis
-- Open innovation and hackathon use
-
----
-
-## Transparency Statement
-
-All assumptions are explicitly stated to avoid overclaiming accuracy or capability.
+SolarScope is for learning and planning. It is not a billing, metering or grid-control system.

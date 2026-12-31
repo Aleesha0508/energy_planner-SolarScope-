@@ -1,5 +1,21 @@
 # Model results
 
+## The app: two models that must agree
+
+Tested on 182 drone photos from Uttarakhand and Bhubaneswar (`ml/test_photos`), places neither model was trained on. 19 show panels. Run `python -m ml.evaluate` to repeat it.
+
+| Method | Solar photos found (of 19) | False alarms (of 163) |
+|---|---|---|
+| Classifier alone | 18 | 8 |
+| Outline model alone | 16 | 20 |
+| **Both must agree (used in the app)** | **16** | **3** |
+
+When only one model sees panels, the app says "Not sure" and counts nothing: 2 photos with panels and 23 without. One photo with panels was missed completely.
+
+Limits: 19 solar photos is a small test, and the rule was chosen after seeing these results, so expect somewhat worse results elsewhere. The labels were made by eye by Claude. The outlined **area** has not been checked against real measurements, and it can miss part of an array (see `docs/demo_photos/solar_2.jpg`).
+
+# The classifier on its own
+
 A result means "likely solar", not certainty. Raw numbers are in `model_metrics.json`.
 
 ## Indian roofs in areas the model had not seen

@@ -7,6 +7,8 @@ The system is designed as a **decision-support and planning tool**, not a real-t
 
 ---
 
+![SolarScope outlining the panels on two homes](docs/screenshot.png)
+
 ## 🌍 Problem Statement
 
 Power distributors and urban planners lack scalable, low-cost ways to:
@@ -26,11 +28,11 @@ These methods are slow, expensive, and difficult to scale.
 
 ## 💡 Solution Overview
 
-GridSight combines:
-- **CNN-based image classification** to detect the presence of rooftop solar panels
-- **User-entered panel area** (20 m² is assumed if left empty)
+SolarScope combines:
+- **Two vision models that must agree:** one outlines panels, the other double-checks each outline
+- **Panel area measured from the outline**, using the photo's real width. The user can correct it
 - **Physics-based energy estimation** to calculate generation
-- **Rule-based consumption modeling** to estimate demand
+- **Electricity bill units** for demand, or a rough guess if there is no bill
 - **Surplus/deficit analysis** to support P2P energy planning
 
 The system predicts surplus **before** power distribution, allowing distributors to plan energy flow proactively instead of reacting afterward.
@@ -41,11 +43,11 @@ The system predicts surplus **before** power distribution, allowing distributors
 
 Rooftop Image
 ↓
-CNN (Solar Presence Detection)
+Resize to 10 cm per pixel, using the photo's real width
 ↓
-If Solar Present
+Outline model (DeepLabV3) + classifier check (MobileNetV2)
 ↓
-Panel Area (entered by the user, 20 m² if left empty)
+Panel Area (from the outline, or corrected by the user)
 ↓
 Energy Generation Estimation
 ↓
@@ -64,39 +66,20 @@ Grid Load Optimization (Planning)
 
 ### Machine Learning & Vision
 - TensorFlow / Keras
-- MobileNetV2 (transfer learning)
+- MobileNetV2 (transfer learning) and DeepLabV3 (BDAPPV weights, run with ONNX Runtime)
 - OpenCV
 
-### Backend (Planned Integration)
-- Python
-- Flask / API-based architecture
+### Backend
+- Python and Flask
 
-### Frontend (Planned)
-- Web dashboard for visualization
-- Maps for surplus/deficit heatmaps
-
-### Development Workflow
-- Google Colab (model training & experimentation)
-- Antigravity repository (final integration & deployment)
+### Frontend
+- Next.js and React
 
 ---
 
 ## 📁 Repository Structure
 
-cnn-p2p-energy-planner/
-├── ml/
-│ ├── model/
-│ │ └── Solar_CNN.h5 # Trained CNN (binary, not human-readable)
-│ ├── predict_solar.py # CNN inference (solar present / absent)
-│ ├── energy_estimation.py # Solar energy generation formulas
-│ ├── consumption_model.py # Rule-based demand estimation
-│ ├── download_dataset.py # Fetches the training photos
-│ └── train_model.py # Offline training
-│
-├── backend/ # API integration (planned)
-├── frontend/ # UI/dashboard (planned)
-└── README.md
-
+See `docs/architecture.md` for how the parts work together, and `docs/assumptions.md` for the limits.
 
 ---
 
@@ -104,11 +87,12 @@ cnn-p2p-energy-planner/
 
 ### Solar Energy Generation
 Energy (kWh/day) =
-Panel Area (m²) × Panel Efficiency × Sun Hours × System Loss Factor
+Panel Area (m²) × Sunlight for the city and month (NASA POWER) × Panel Efficiency × System Loss Factor
 
 
 ### Electricity Consumption
 Consumption =
+Units on the electricity bill ÷ days, or if no bill is given:
 (Base Load + Occupancy Load) × Appliance Factor × Area Factor
 
 
@@ -124,8 +108,8 @@ Tradable Surplus = Surplus × 0.75
 
 ## 🎯 Key Design Decisions
 
-- **CNNs are used only for semantic understanding** (solar present or not)
-- **Panel area is typed in, not measured from the photo**
+- **Panels count only when both models agree.** Otherwise the app says "Not sure"
+- **The user can see the outline and correct the area**
 - No smart meters or IoT devices are required
 - Predictions are **planning-grade**, not real-time
 - The grid acts as a fallback for uncertainty
@@ -167,23 +151,24 @@ python ml/finetune_local.py
 
 **To add Tamil Nadu roofs,** put photos in `data/local_roofs/solar` and `data/local_roofs/no_solar`, named `<area>_<number>.jpg`, and run the last command again. It starts from the model that step 1 made. Use your own drone photos or open ones: Google's Maps Platform terms do not allow training on its imagery.
 
-The older images in `data/rooftop_images` are no longer used, because panels cannot be made out in them.
-
 ## ▶️ Running it
 
 ```bash
 pip install -r requirements.txt
-python -m backend.app                      # http://localhost:5001, needs ml/model/Solar_CNN.h5
+python -m backend.app                      # http://localhost:5001, needs Solar_CNN.h5 and panel_outline.onnx in ml/model
 cd frontend && npm install && npm run dev  # http://localhost:3000
 ```
 
-Use a close-up from above, roughly 15 to 40 m across, in which you could spot panels yourself. `docs/demo_photos` has some to try.
+Neither model file is in git. `ml/export_outline_model.py` creates `panel_outline.onnx`, and the training steps above create `Solar_CNN.h5`.
+
+Use a sharp photo from straight above, 8 to 100 m across. `docs/demo_photos` has some to try: enter 28 as the width.
+
+The outline model is by [Gabriel Kasmi](https://huggingface.co/gabrielkasmi/bdappv-models) (CC BY 4.0). It was trained on images marked non-commercial, so this project is for non-commercial use.
 
 ---
 
 ## 📌 Future Scope
 
-- CNN-based segmentation for higher accuracy area estimation
 - Weather-aware generation modeling
 - Integration with GIS systems
 - Real-time data fusion (where available)

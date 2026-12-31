@@ -1,5 +1,6 @@
 # Large ML models
 *.h5
+*.onnx
 *.pt
 *.pkl
 

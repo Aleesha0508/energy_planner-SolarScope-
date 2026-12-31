@@ -4,6 +4,7 @@ from flask import Blueprint, jsonify
 from backend.database.storage import load_data
 from backend.services.matching_engine import match_sellers_buyers
 from backend.services.pricing_engine import estimate_price_per_kwh, value_energy_trade
+from backend.services.tariff import grid_rate
 
 p2p_bp = Blueprint("p2p", __name__)
 
@@ -40,8 +41,13 @@ def p2p_plan():
     price = estimate_price_per_kwh(surplus_level=level)
 
     plans = match_sellers_buyers(sellers, buyers)
+    use = {b["building_id"]: b["consumption_kwh"] for b in buyers}
     for p in plans:
-        p["price_per_kwh"] = price
-        p["value_inr"] = value_energy_trade(p["energy_kwh"], price)
+        # A buyer never pays more than the grid would charge.
+        grid = grid_rate(use[p["to"]])
+        p["price_per_kwh"] = min(price, grid)
+        p["grid_rate"] = grid
+        p["value_inr"] = value_energy_trade(p["energy_kwh"], p["price_per_kwh"])
+        p["saving_inr"] = value_energy_trade(p["energy_kwh"], grid - p["price_per_kwh"])
 
     return jsonify(plans)

@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import EnergyCard from "../components/EnergyCard";
+import RoofPhoto from "../components/RoofPhoto";
 import TradeTable from "../components/TradeTable";
 import BuildingList from "../components/BuildingList";
-import { predictSolar, getTrades, getSurplus, resetData } from "../utils/api";
+import { predictSolar, getTrades, getSurplus, getCities, resetData } from "../utils/api";
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+    "October", "November", "December", "Whole-year average"];
 
 export default function Home() {
     const fileInput = useRef(null);
@@ -16,8 +20,13 @@ export default function Home() {
     const [error, setError] = useState("");
     const [meta, setMeta] = useState({
         building_id: "", building_type: "residential",
-        occupants: 4, area_sq_m: 100, panel_area_sq_m: ""
+        occupants: 4, area_sq_m: 100, panel_area_sq_m: "", photo_width_m: "",
+        city: "Chennai", month: 13, bill_units: "", bill_months: 2
     });
+    const [cities, setCities] = useState(["Chennai"]);
+    const [analyzedPhoto, setAnalyzedPhoto] = useState(null);
+    const [lineShare, setLineShare] = useState(null);   // drawn line / photo width
+    const [lineLength, setLineLength] = useState("");
 
     const refresh = useCallback(async () => {
         try {
@@ -29,7 +38,7 @@ export default function Home() {
         }
     }, []);
 
-    useEffect(() => { refresh(); }, [refresh]);
+    useEffect(() => { refresh(); getCities().then(setCities).catch(() => {}); }, [refresh]);
 
     const update = (k) => (e) => setMeta({ ...meta, [k]: e.target.value });
 
@@ -38,16 +47,29 @@ export default function Home() {
         if (!f) return;
         setFile(f);
         setPreview(URL.createObjectURL(f));
+        setResult(null); setError(""); setLineShare(null); setLineLength("");
+        // A new photo is a new building. Keeping the ID would overwrite the last one,
+        // unless it was typed before any photo was chosen.
+        setMeta((m) => ({ ...m, building_id: file ? "" : m.building_id, photo_width_m: "",
+            panel_area_sq_m: "", bill_units: "" }));
+    };
+
+    const measure = (share, length) => {
+        setLineShare(share); setLineLength(length);
+        if (share > 0 && Number(length) > 0) {
+            setMeta((m) => ({ ...m, photo_width_m: (Number(length) / share).toFixed(1) }));
+        }
     };
 
     const analyze = async () => {
         if (!file) return;
         setLoading(true); setError("");
         try {
-            setResult(await predictSolar(file, meta));
-            setFile(null); setPreview(null);
-            if (fileInput.current) fileInput.current.value = "";
-            setMeta((m) => ({ ...m, building_id: "" }));
+            const answer = await predictSolar(file, meta);
+            setResult(answer);
+            setMeta((m) => ({ ...m, building_id: answer.building_id }));
+            // The photo stays selected, so a wrong area can be corrected and analyzed again.
+            setAnalyzedPhoto(preview);
             await refresh();
         } catch (err) {
             console.error(err);
@@ -111,27 +133,67 @@ export default function Home() {
                                 <label className="f">Built-up area (m²)
                                     <input type="number" min="1" value={meta.area_sq_m} onChange={update("area_sq_m")} />
                                 </label>
-                                <label className="f">Panel area (m²)
-                                    <input type="number" min="0" value={meta.panel_area_sq_m} onChange={update("panel_area_sq_m")} placeholder="default 20" />
+                                <label className="f">Panel area, if you know it (m²)
+                                    <input type="number" min="0" value={meta.panel_area_sq_m} onChange={update("panel_area_sq_m")} placeholder="measured from photo" />
+                                </label>
+                            </div>
+
+                            <div className="row2">
+                                <label className="f">Nearest city
+                                    <select value={meta.city} onChange={update("city")}>
+                                        {cities.map((c) => <option key={c}>{c}</option>)}
+                                    </select>
+                                </label>
+                                <label className="f">Sunlight for
+                                    <select value={meta.month} onChange={update("month")}>
+                                        {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                                    </select>
+                                </label>
+                                <label className="f">Units on electricity bill
+                                    <input type="number" min="0" value={meta.bill_units} onChange={update("bill_units")} placeholder="rough guess if empty" />
+                                </label>
+                                <label className="f">Bill covers
+                                    <select value={meta.bill_months} onChange={update("bill_months")}>
+                                        <option value={2}>2 months</option>
+                                        <option value={1}>1 month</option>
+                                    </select>
                                 </label>
                             </div>
 
                             <div className="drop" onClick={() => fileInput.current && fileInput.current.click()}>
-                                {preview ? <img src={preview} alt="rooftop preview" /> : null}
                                 {file ? file.name : "Click to choose a rooftop image"}
                             </div>
                             <input ref={fileInput} type="file" accept="image/*" onChange={pick} style={{ display: "none" }} />
 
-                            <button className="primary" onClick={analyze} disabled={!file || loading}>
+                            {preview && (
+                                <>
+                                    <RoofPhoto key={preview} src={preview} onMeasure={(share) => measure(share, lineLength)} />
+                                    <div className="row2">
+                                        <label className="f">Photo width on the ground (m)
+                                            <input type="number" min="8" max="100" value={meta.photo_width_m} onChange={update("photo_width_m")} placeholder="e.g. 28" />
+                                        </label>
+                                        <label className="f">Or: length of your line (m)
+                                            <input type="number" min="0" value={lineLength} disabled={!lineShare}
+                                                onChange={(e) => measure(lineShare, e.target.value)} placeholder="click 2 points" />
+                                        </label>
+                                    </div>
+                                    <div className="note">
+                                        Don't know the width? Click both ends of something you know the length of, such as a
+                                        car (about 4 m) or a wall, then enter its length.
+                                    </div>
+                                </>
+                            )}
+
+                            <button className="primary" onClick={analyze} disabled={!file || !(Number(meta.photo_width_m) > 0) || loading}>
                                 {loading ? "Analyzing…" : "Analyze rooftop"}
                             </button>
                             {error && <div className="error">{error}</div>}
                             <div className="note">
-                                Panel area is only used if solar is detected. To add a <b>buyer</b>, upload a rooftop
-                                without panels. Detection is a screening estimate, not exact.
+                                Use a sharp photo taken from straight above. To add a <b>buyer</b>, upload a roof without
+                                panels. Results are estimates, not measurements.
                             </div>
                         </div>
-                        {result && <EnergyCard data={result} />}
+                        {result && <EnergyCard data={result} photo={analyzedPhoto} />}
                     </div>
 
                     <div className="stack">

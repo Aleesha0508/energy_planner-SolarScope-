@@ -18,4 +18,5 @@ export const predictSolar = async (imageFile, meta = {}) => {
 
 export const getTrades = async () => (await axios.get(`${API_BASE}/p2p-plan`)).data;
 export const getSurplus = async () => (await axios.get(`${API_BASE}/surplus`)).data;
+export const getCities = async () => (await axios.get(`${API_BASE}/cities`)).data;
 export const resetData = async () => (await axios.post(`${API_BASE}/reset`)).data;
