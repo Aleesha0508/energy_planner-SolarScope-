@@ -102,6 +102,14 @@ python ml/finetune_local.py
 
 To repeat the accuracy test, run `.venv/bin/python -m ml.evaluate`. It takes a few minutes.
 
+## Tests
+
+```bash
+.venv/bin/python -m unittest discover tests
+```
+
+These check the energy, pricing and matching calculations, the two-model rule and the API. They take a few seconds and don't need the model files.
+
 ## Credits
 
 Forked from [DeshnaDey/energy_planner](https://github.com/DeshnaDey/energy_planner). The outline model is by [Gabriel Kasmi](https://huggingface.co/gabrielkasmi/bdappv-models) (CC BY 4.0). Some of its training imagery is non-commercial, so please don't use this project commercially. Demo photo credits are in [docs/demo_photos](docs/demo_photos/README.md).
