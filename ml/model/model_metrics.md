@@ -12,7 +12,24 @@ Tested on 182 drone photos from Uttarakhand and Bhubaneswar (`ml/test_photos`), 
 
 When only one model sees panels, the app says "Not sure" and counts nothing: 2 photos with panels and 23 without. One photo with panels was missed completely.
 
-Limits: 19 solar photos is a small test, and the rule was chosen after seeing these results, so expect somewhat worse results elsewhere. The labels were made by eye by Claude. The outlined **area** has not been checked against real measurements, and it can miss part of an array (see `docs/demo_photos/solar_2.jpg`).
+Limits: 19 solar photos is a small test, and the rule was chosen after seeing these results, so expect somewhat worse results elsewhere. The labels were made by eye by Claude. The outline can miss part of an array (see `docs/demo_photos/solar_2.jpg`).
+
+## Panel area
+
+Neither model was trained on the photos in these two tests, and nothing was adjusted after seeing the results.
+
+**Hand-traced panels.** [PV01](https://zenodo.org/records/5171712) has 645 drone photos from Hai'an, China, at 10 cm per pixel. These are the 604 with at least 3 m² of panels, the least the app counts. Areas are compared only where panels were found.
+
+| Roof type | Found | Not sure | Missed | Typical area error | Total area |
+|---|---|---|---|---|---|
+| Brick | 99 | 8 | 5 | 6% | +1% |
+| Steel | 85 | 3 | 2 | 14% | +13% |
+| Flat concrete | 374 | 17 | 11 | 20% | +18% |
+| **All** | **558** | **28** | **18** | **16%** | **+16%** |
+
+"Typical" is the median. On brick roofs, 83% of the areas were within 20% of the traced one. Almost every photo has panels, so this does not measure false alarms. Repeat it with `ml/evaluate_area.py`.
+
+**Official capacity.** 30 Swiss buildings were picked at random from the federal register of power plants (solar systems of 5 to 30 kW), with aerial photos at 10 cm per pixel from ©swisstopo. Claude judged by eye, before running the app, that panels were visible in 27. The app found 26 of them and was not sure about one. It also reported 10 m² on one of the other three. In the 18 found photos that show the whole system, it measured a median of 6.2 m² per kW. That is a plausible figure, but it ranged from 2.8 to 14.9, so single buildings can be far off.
 
 # The classifier on its own
 

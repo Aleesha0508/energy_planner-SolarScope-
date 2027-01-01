@@ -2,7 +2,7 @@
 
 SolarScope finds solar panels in a photo of a roof, measures them, and estimates how much electricity they make. Add a few buildings and it works out which ones have power to spare and which could buy it.
 
-Built for the Threx hackathon.
+Built for the Threx hackathon. I extended it from [DeshnaDey/energy_planner](https://github.com/DeshnaDey/energy_planner).
 
 <img src="docs/screenshot.png" width="380" alt="Result for one home: two sets of panels outlined on the roof photo, with area, generation, use and surplus">
 
@@ -28,7 +28,15 @@ Tested on 182 drone photos from two places neither model was trained on:
 | Outline model alone | 16 | 20 |
 | Both must agree | 16 | 3 |
 
-With only 19 solar roofs, this is a small test, and the measured areas haven't been checked against real ones. See [model_metrics.md](ml/model/model_metrics.md) for the full results.
+With only 19 solar roofs, this is a small test, so I also ran it on 604 drone photos from China where the panels were traced by hand:
+
+| Roof type | Panels found | Typical area error | Total area |
+|---|---|---|---|
+| Brick (mostly homes) | 99 of 112 | 6% | 1% too high |
+| Steel | 85 of 90 | 14% | 13% too high |
+| Flat concrete (mostly industrial) | 374 of 402 | 20% | 18% too high |
+
+Every photo in that second test has panels, so it says nothing about false alarms. The area hasn't been checked on Indian roofs. See [model_metrics.md](ml/model/model_metrics.md) for the full results.
 
 ## Setup
 
@@ -100,7 +108,7 @@ python ml/finetune_local.py
 
 `train_model.py` uses part of [BDAPPV](https://zenodo.org/records/7347432), a public set of labelled roof photos. `finetune_local.py` then adds Indian roofs, which you supply in `data/local_roofs/solar` and `data/local_roofs/no_solar`, named `<area>_<number>.jpg`. The released model used open drone maps of Vijayawada and the IIT BHU campus. Google Maps imagery can't be used, because its terms don't allow training on it.
 
-To repeat the accuracy test, run `.venv/bin/python -m ml.evaluate`. It takes a few minutes.
+To repeat the accuracy test, run `.venv/bin/python -m ml.evaluate`. It takes a few minutes. `ml/evaluate_area.py` repeats the area test, and explains which photos to download.
 
 ## Tests
 
@@ -112,4 +120,4 @@ These check the energy, pricing and matching calculations, the two-model rule an
 
 ## Credits
 
-Forked from [DeshnaDey/energy_planner](https://github.com/DeshnaDey/energy_planner). The outline model is by [Gabriel Kasmi](https://huggingface.co/gabrielkasmi/bdappv-models) (CC BY 4.0). Some of its training imagery is non-commercial, so please don't use this project commercially. Demo photo credits are in [docs/demo_photos](docs/demo_photos/README.md).
+The outline model is by [Gabriel Kasmi](https://huggingface.co/gabrielkasmi/bdappv-models) (CC BY 4.0). Some of its training imagery is non-commercial, so please don't use this project commercially. The area test uses PV01 by [Jiang et al.](https://zenodo.org/records/5171712) (CC BY 4.0). Demo photo credits are in [docs/demo_photos](docs/demo_photos/README.md).
