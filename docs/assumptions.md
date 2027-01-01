@@ -3,7 +3,7 @@
 | Topic | Assumption |
 |---|---|
 | Panel detection | See `ml/model/model_metrics.md` for measured accuracy. Results can be wrong, so the outline is always shown |
-| Panel area | Measured as seen from above. Not yet checked against real measurements |
+| Panel area | Measured as seen from above. Typically within 6% on brick roofs, and about 18% too high in total on large flat roofs. Not checked on Indian roofs |
 | Panel tilt | Ignored, because it cannot be seen from above |
 | Sunlight | 25-year NASA POWER averages for the nearest listed city, not today's weather |
 | Panel efficiency and losses | Assumed: typically 18% x 85%. The range uses 15% x 75% to 21% x 85% |
